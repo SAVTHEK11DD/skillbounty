@@ -1,0 +1,9 @@
+node_modules/
+.next/
+artifacts/
+cache/
+coverage/
+typechain-types/
+.env
+frontend/.env.local
+*.tsbuildinfo
