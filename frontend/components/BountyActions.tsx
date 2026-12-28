@@ -27,7 +27,14 @@ export function BountyActions({ bounty, onConfirmed }: { bounty: Bounty; onConfi
   };
   return <div style={{display:"grid",gap:10}}>
     {bounty.status === "IN_PROGRESS" && !developer && <p>{client ? "Waiting for the developer to submit work for your review." : "Work is in progress."}</p>}
-    {bounty.status === "SUBMITTED" && !client && <p role="status">Work submitted. Awaiting client review. The reward remains in escrow.</p>}
+    {bounty.status === "SUBMITTED" && <section className="panel" style={{padding:14,boxShadow:"none"}}>
+      <h2 className="display" style={{fontSize:24,margin:0}}>SUBMITTED WORK</h2>
+      {bounty.submissionUri && /^https?:\/\//i.test(bounty.submissionUri)
+        ? <p><a href={bounty.submissionUri} target="_blank" rel="noopener noreferrer" style={{textDecoration:"underline"}}>Open submitted work ↗</a></p>
+        : <p style={{overflowWrap:"anywhere"}}>{bounty.submissionUri || "No submission link available."}</p>}
+      {!client && <p role="status">Awaiting review by the original client wallet. The reward remains in escrow.</p>}
+      {client && <p>Review the delivery before approving. Approval credits {bounty.reward} ETH to the developer for withdrawal.</p>}
+    </section>}
     {bounty.status === "COMPLETED" && <p role="status">Client approved the work. The developer can withdraw the credited reward from their dashboard.</p>}
     {bounty.status === "OPEN" && !client && !expired && <button className="button" disabled={busy} onClick={()=>send("acceptBounty")}>ACCEPT BOUNTY</button>}
     {bounty.status === "OPEN" && client && <button className="button" disabled={busy} onClick={()=>send(expired ? "refundExpired" : "cancelBounty")}>{expired ? "REFUND EXPIRED BOUNTY" : "CANCEL BOUNTY"}</button>}
@@ -36,7 +43,7 @@ export function BountyActions({ bounty, onConfirmed }: { bounty: Bounty; onConfi
       <label>WORK LINK OR URI<input className="input" required value={submission} onChange={e=>setSubmission(e.target.value)} placeholder="https://… or ipfs://…" /></label>
       <button className="button" disabled={busy || !submission.trim()}>SUBMIT WORK</button>
     </form>}
-    {bounty.status === "SUBMITTED" && client && <><section className="panel" style={{padding:14,boxShadow:"none"}}><h2 className="display" style={{fontSize:24,margin:0}}>REVIEW SUBMITTED WORK</h2><p>Inspect the delivery before approving. Approval credits {bounty.reward} ETH to the developer for withdrawal.</p><p>Submission: {bounty.submissionUri && /^https?:\/\//i.test(bounty.submissionUri) ? <a href={bounty.submissionUri} target="_blank" rel="noreferrer" style={{textDecoration:"underline"}}>Open submitted work ↗</a> : bounty.submissionUri}</p></section><button className="button" disabled={busy} onClick={()=>send("approveWork")}>APPROVE & RELEASE REWARD</button>
+    {bounty.status === "SUBMITTED" && client && <><button className="button" disabled={busy} onClick={()=>send("approveWork")}>APPROVE & RELEASE REWARD</button>
       <form style={{display:"grid",gap:8}} onSubmit={e=>{e.preventDefault(); if(feedback.trim()) writeContract({address:contractAddress,abi:skillBountyAbi,functionName:"requestChanges",args:[id,feedback.trim()]});}}>
         <label>REVIEW FEEDBACK<textarea className="textarea" required value={feedback} onChange={e=>setFeedback(e.target.value)} placeholder="Explain what needs to change" /></label>
         <button className="button secondary" disabled={busy || !feedback.trim()}>REQUEST CHANGES</button>
