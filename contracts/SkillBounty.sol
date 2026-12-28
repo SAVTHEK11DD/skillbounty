@@ -19,11 +19,13 @@ contract SkillBounty {
     uint256 public totalEscrowed;
     mapping(uint256 => Bounty) public bounties;
     mapping(address => uint256) public withdrawable;
+    mapping(uint256 => string) public reviewFeedback;
     bool private locked;
 
     event BountyCreated(uint256 indexed bountyId, address indexed client, uint256 reward, uint256 deadline, string metadataUri);
     event BountyAccepted(uint256 indexed bountyId, address indexed developer);
     event WorkSubmitted(uint256 indexed bountyId, address indexed developer, string submissionUri);
+    event ChangesRequested(uint256 indexed bountyId, address indexed client, string feedback);
     event BountyApproved(uint256 indexed bountyId, address indexed developer, uint256 reward);
     event BountyCancelled(uint256 indexed bountyId, address indexed client, uint256 refund);
     event BountyExpired(uint256 indexed bountyId, address indexed client, uint256 refund);
@@ -66,6 +68,17 @@ contract SkillBounty {
         b.status = Status.COMPLETED; totalEscrowed -= b.reward;
         withdrawable[b.developer] += b.reward;
         emit BountyApproved(id, b.developer, b.reward);
+    }
+
+    /// @notice Return submitted work for revision without releasing escrow.
+    function requestChanges(uint256 id, string calldata feedback) external exists(id) {
+        Bounty storage b = bounties[id];
+        require(msg.sender == b.client, "Client only");
+        require(b.status == Status.SUBMITTED, "Work not submitted");
+        require(bytes(feedback).length > 0, "Feedback required");
+        reviewFeedback[id] = feedback;
+        b.status = Status.IN_PROGRESS;
+        emit ChangesRequested(id, msg.sender, feedback);
     }
 
     function cancelBounty(uint256 id) external exists(id) {

@@ -1,6 +1,5 @@
 "use client";
 import Link from "next/link";
-import { demos } from "../lib/data";
 import { BountyCard } from "../components/BountyCard";
 import { EscrowProcess } from "../components/EscrowProcess";
 import { StatsBar } from "../components/StatsBar";
@@ -9,8 +8,6 @@ import { useLiveBounties } from "../hooks/useLiveBounties";
 export default function Home() {
   const { bounties, isLoading, error, isLive } = useLiveBounties();
   const open = bounties.filter(b => b.status === "OPEN").slice(0, 3);
-  const showExamples = !isLoading && (!isLive || !!error || open.length === 0);
-  const visible = showExamples ? demos : open;
   return <>
     <div className="grid2" style={{marginTop:42,alignItems:"center"}}>
       <section><h1 className="display hero-title" style={{fontSize:58,lineHeight:.98,margin:"0 0 20px",maxWidth:520}}>TURN YOUR SKILLS INTO CRYPTO REWARDS.</h1>
@@ -19,9 +16,9 @@ export default function Home() {
       <EscrowProcess/>
     </div>
     <section style={{marginTop:40}}><div style={{display:"flex",alignItems:"baseline",gap:18}}><h2 className="display" style={{fontSize:30,margin:0}}>OPEN BOUNTIES</h2><Link href="/explore" className="eyebrow">VIEW ALL →</Link></div>
-      <p style={{fontSize:11}}>{isLoading ? "LOADING ON-CHAIN BOUNTIES…" : showExamples ? "DEMONSTRATION LISTINGS · LIVE BOUNTIES APPEAR AFTER POSTING" : "LIVE SEPOLIA CONTRACT DATA"}</p>
-      {error && <p role="alert">Unable to read the Sepolia contract. Showing examples.</p>}
-      {!isLoading && <div className="grid3">{visible.map(b=><BountyCard key={b.id} bounty={b}/>)}</div>}
+      <p style={{fontSize:11}}>{isLoading ? "LOADING ON-CHAIN BOUNTIES…" : isLive ? "LIVE SEPOLIA CONTRACT DATA" : "CONTRACT NOT CONFIGURED"}</p>
+      {error && <p role="alert">Unable to read the Sepolia contract.</p>}
+      {!isLoading && !error && (open.length ? <div className="grid3">{open.map(b=><BountyCard key={b.id} bounty={b}/>)}</div> : <div className="panel" style={{padding:18}}>No open bounties yet. <Link href="/create" style={{textDecoration:"underline"}}>Post a bounty</Link></div>)}
     </section><StatsBar/>
   </>;
 }

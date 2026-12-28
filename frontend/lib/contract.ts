@@ -20,6 +20,8 @@ export const skillBountyAbi = [
   { type:"function", name:"acceptBounty", stateMutability:"nonpayable", inputs:[{name:"id",type:"uint256"}], outputs:[] },
   { type:"function", name:"submitWork", stateMutability:"nonpayable", inputs:[{name:"id",type:"uint256"},{name:"submissionUri",type:"string"}], outputs:[] },
   { type:"function", name:"approveWork", stateMutability:"nonpayable", inputs:[{name:"id",type:"uint256"}], outputs:[] },
+  { type:"function", name:"requestChanges", stateMutability:"nonpayable", inputs:[{name:"id",type:"uint256"},{name:"feedback",type:"string"}], outputs:[] },
+  { type:"function", name:"reviewFeedback", stateMutability:"view", inputs:[{name:"id",type:"uint256"}], outputs:[{type:"string"}] },
   { type:"function", name:"cancelBounty", stateMutability:"nonpayable", inputs:[{name:"id",type:"uint256"}], outputs:[] },
   { type:"function", name:"refundExpired", stateMutability:"nonpayable", inputs:[{name:"id",type:"uint256"}], outputs:[] },
   { type:"function", name:"withdraw", stateMutability:"nonpayable", inputs:[], outputs:[] },

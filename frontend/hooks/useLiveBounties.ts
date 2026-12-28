@@ -31,6 +31,12 @@ export function useLiveBounties() {
   const [revision, setRevision] = useState(0);
 
   useEffect(() => {
+    if (!isContractConfigured) return;
+    const timer = window.setInterval(() => setRevision(n => n + 1), 15000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
     if (!isContractConfigured || !contractAddress) { setIsLoading(false); return; }
     let active = true;
     async function load() {

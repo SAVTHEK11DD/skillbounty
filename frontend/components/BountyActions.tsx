@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { useAccount, useSwitchChain, useWaitForTransactionReceipt, useWriteContract } from "wagmi";
+import { useAccount, useReadContract, useSwitchChain, useWaitForTransactionReceipt, useWriteContract } from "wagmi";
 import { WalletConnect } from "./WalletConnect";
 import { contractAddress, isContractConfigured, sepolia, skillBountyAbi } from "../lib/contract";
 import type { Bounty } from "../lib/data";
@@ -11,6 +11,8 @@ export function BountyActions({ bounty, onConfirmed }: { bounty: Bounty; onConfi
   const { writeContract, data: hash, error, isPending } = useWriteContract();
   const receipt = useWaitForTransactionReceipt({ hash });
   const [submission, setSubmission] = useState("");
+  const [feedback, setFeedback] = useState("");
+  const { data: previousFeedback } = useReadContract({address:contractAddress,abi:skillBountyAbi,functionName:"reviewFeedback",args:[BigInt(bounty.demo ? "0" : bounty.id)],query:{enabled:!bounty.demo && bounty.status === "IN_PROGRESS" && isContractConfigured}});
   useEffect(() => { if (receipt.isSuccess) onConfirmed(); }, [receipt.isSuccess, onConfirmed]);
   if (bounty.demo || !isContractConfigured || !contractAddress) return <p>Demonstration listing. Post a real bounty to use escrow.</p>;
   if (!isConnected) return <WalletConnect connectLabel="CONNECT WALLET TO CONTINUE" />;
@@ -24,13 +26,21 @@ export function BountyActions({ bounty, onConfirmed }: { bounty: Bounty; onConfi
     writeContract({ address: contractAddress, abi: skillBountyAbi, functionName, args: [id] });
   };
   return <div style={{display:"grid",gap:10}}>
+    {bounty.status === "IN_PROGRESS" && !developer && <p>{client ? "Waiting for the developer to submit work for your review." : "Work is in progress."}</p>}
+    {bounty.status === "SUBMITTED" && !client && <p role="status">Work submitted. Awaiting client review. The reward remains in escrow.</p>}
+    {bounty.status === "COMPLETED" && <p role="status">Client approved the work. The developer can withdraw the credited reward from their dashboard.</p>}
     {bounty.status === "OPEN" && !client && !expired && <button className="button" disabled={busy} onClick={()=>send("acceptBounty")}>ACCEPT BOUNTY</button>}
     {bounty.status === "OPEN" && client && <button className="button" disabled={busy} onClick={()=>send(expired ? "refundExpired" : "cancelBounty")}>{expired ? "REFUND EXPIRED BOUNTY" : "CANCEL BOUNTY"}</button>}
     {bounty.status === "IN_PROGRESS" && developer && <form style={{display:"grid",gap:8}} onSubmit={e=>{e.preventDefault(); if(submission.trim()) writeContract({address:contractAddress,abi:skillBountyAbi,functionName:"submitWork",args:[id,submission.trim()]});}}>
+      {previousFeedback && <p>Client feedback: {previousFeedback}</p>}
       <label>WORK LINK OR URI<input className="input" required value={submission} onChange={e=>setSubmission(e.target.value)} placeholder="https://… or ipfs://…" /></label>
       <button className="button" disabled={busy || !submission.trim()}>SUBMIT WORK</button>
     </form>}
-    {bounty.status === "SUBMITTED" && client && <><p>Submission: {bounty.submissionUri}</p><button className="button" disabled={busy} onClick={()=>send("approveWork")}>APPROVE WORK</button></>}
+    {bounty.status === "SUBMITTED" && client && <><section className="panel" style={{padding:14,boxShadow:"none"}}><h2 className="display" style={{fontSize:24,margin:0}}>REVIEW SUBMITTED WORK</h2><p>Inspect the delivery before approving. Approval credits {bounty.reward} ETH to the developer for withdrawal.</p><p>Submission: {bounty.submissionUri && /^https?:\/\//i.test(bounty.submissionUri) ? <a href={bounty.submissionUri} target="_blank" rel="noreferrer" style={{textDecoration:"underline"}}>Open submitted work ↗</a> : bounty.submissionUri}</p></section><button className="button" disabled={busy} onClick={()=>send("approveWork")}>APPROVE & RELEASE REWARD</button>
+      <form style={{display:"grid",gap:8}} onSubmit={e=>{e.preventDefault(); if(feedback.trim()) writeContract({address:contractAddress,abi:skillBountyAbi,functionName:"requestChanges",args:[id,feedback.trim()]});}}>
+        <label>REVIEW FEEDBACK<textarea className="textarea" required value={feedback} onChange={e=>setFeedback(e.target.value)} placeholder="Explain what needs to change" /></label>
+        <button className="button secondary" disabled={busy || !feedback.trim()}>REQUEST CHANGES</button>
+      </form></>}
     {bounty.status === "OPEN" && expired && !client && <p>This bounty has expired.</p>}
     {isPending && <p role="status">Confirm the transaction in your wallet.</p>}
     {receipt.isLoading && <p role="status">Waiting for confirmation…</p>}
