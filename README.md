@@ -25,6 +25,3 @@ After deployment, set the same address as `SKILLBOUNTY_CONTRACT_ADDRESS` and run
 
 The interface labels sample bounties as demonstration data until a contract address and event-reader integration are available. Dashboard and activity deliberately show no invented account balance, transactions, or market totals.
 
-### Lifecycle and deadline rule
-
-`OPEN → IN_PROGRESS → SUBMITTED → COMPLETED`; an open bounty can be `CANCELLED` by its client before acceptance or `EXPIRED` and refunded after its deadline. Once accepted, the client’s explicit approval is required for payment—this MVP has no arbitration.
