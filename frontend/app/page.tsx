@@ -4,10 +4,11 @@ import { BountyCard } from "../components/BountyCard";
 import { EscrowProcess } from "../components/EscrowProcess";
 import { StatsBar } from "../components/StatsBar";
 import { useLiveBounties } from "../hooks/useLiveBounties";
+import { isOpenBounty } from "../lib/data";
 
 export default function Home() {
   const { bounties, isLoading, error, isLive } = useLiveBounties();
-  const open = bounties.filter(b => b.status === "OPEN").slice(0, 3);
+  const open = bounties.filter(b => isOpenBounty(b)).slice(0, 3);
   return <>
     <div className="grid2" style={{marginTop:42,alignItems:"center"}}>
       <section><h1 className="display hero-title" style={{fontSize:58,lineHeight:.98,margin:"0 0 20px",maxWidth:520}}>TURN YOUR SKILLS INTO CRYPTO REWARDS.</h1>
