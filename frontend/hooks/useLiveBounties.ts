@@ -1,7 +1,7 @@
 "use client";
 
 import { createPublicClient, formatEther, http } from "viem";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { contractAddress, isContractConfigured, sepolia, skillBountyAbi, statusNames } from "../lib/contract";
 import type { Bounty } from "../lib/data";
 
@@ -28,6 +28,7 @@ export function useLiveBounties() {
   const [bounties, setBounties] = useState<Bounty[]>([]);
   const [isLoading, setIsLoading] = useState(isContractConfigured);
   const [error, setError] = useState<string | null>(null);
+  const [revision, setRevision] = useState(0);
 
   useEffect(() => {
     if (!isContractConfigured || !contractAddress) { setIsLoading(false); return; }
@@ -39,15 +40,16 @@ export function useLiveBounties() {
         const rows = await Promise.all(Array.from({ length: Number(count) }, (_, id) => publicClient.readContract({ address: contractAddress, abi: skillBountyAbi, functionName: "bounties", args: [BigInt(id)] })));
         if (!active) return;
         setBounties(rows.map((row, id) => {
-          const [client, developer, reward, deadline, status, metadataUri] = row;
+          const [client, developer, reward, deadline, status, metadataUri, submissionUri] = row;
           const metadata = metadataFromUri(metadataUri);
-          return { id: String(id), title: metadata.title || `On-chain bounty #${id + 1}`, description: metadata.description || "Public metadata is stored with this escrowed bounty.", category: metadata.category || "Other", reward: formatEther(reward), deadline: new Date(Number(deadline) * 1000).toISOString().slice(0, 10), client: short(client), developer: developer === "0x0000000000000000000000000000000000000000" ? undefined : short(developer), status: statusNames[Number(status)] };
+          return { id: String(id), title: metadata.title || `On-chain bounty #${id + 1}`, description: metadata.description || "Public metadata is stored with this escrowed bounty.", category: metadata.category || "Other", reward: formatEther(reward), deadline: new Date(Number(deadline) * 1000).toISOString().slice(0, 10), deadlineTimestamp: Number(deadline), client: short(client), clientAddress: client, developerAddress: developer, submissionUri, developer: developer === "0x0000000000000000000000000000000000000000" ? undefined : short(developer), status: statusNames[Number(status)] };
         }));
       } catch (caught) { if (active) setError(caught instanceof Error ? caught.message : "Unable to load contract bounties."); }
       finally { if (active) setIsLoading(false); }
     }
     load();
     return () => { active = false; };
-  }, []);
-  return { bounties, isLoading, error, isLive: isContractConfigured };
+  }, [revision]);
+  const refresh = useCallback(() => setRevision(n => n + 1), []);
+  return { bounties, isLoading, error, isLive: isContractConfigured, refresh };
 }
